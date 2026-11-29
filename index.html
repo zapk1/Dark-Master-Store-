@@ -590,6 +590,12 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
 .dms-wide-btn:hover{border-color:#111;}
 .dms-wide-btn i,.dms-wide-btn svg{width:16px;height:16px;stroke-width:1;flex-shrink:0;}
 .dms-wide-btn .chev{color:#9ca3af;margin-left:auto;}
+.dms-wide-btn.dms-shop-btn{border-color:#facc15 !important;}
+.dms-wide-btn.dms-shop-btn > svg:first-of-type{color:#facc15 !important;stroke-width:1 !important;}
+.dms-rev-head{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex-wrap:wrap;}
+.dms-rev-label{font-size:13px;font-weight:800;color:#111827;display:flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;}
+.dms-rev-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;min-width:0;width:100%;}
+.dms-rev-actions button{font-size:11.5px !important;padding:7px 10px !important;white-space:nowrap;flex-shrink:0;}
 .dms-flag{position:relative;display:flex;align-items:center;gap:7px;padding:9px 12px;background:#fff;border:1px solid #e5e7eb;border-radius:11px;cursor:pointer;font-size:12.5px;font-weight:700;color:#111;transition:background .15s ease,border-color .15s ease;}
 .dms-flag:hover{border-color:#111;}
 .dms-flag input{position:absolute;opacity:0;width:0;height:0;pointer-events:none;}
@@ -1023,7 +1029,7 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
 </button>
                 </div>
-                <div id="moreProducts" class="grid grid-cols-2 lg:grid-cols-4 gap-6"></div>
+                <div id="featuredProducts" class="grid grid-cols-2 lg:grid-cols-4 gap-6"></div>
                 </div>
             </div>
 
@@ -1731,7 +1737,73 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
 
     
 
-<!-- SELLER INVITE POPUP — appears after loading, background blurred -->
+<!-- CALL POPUP — white, blurred background -->
+<div id="dmsCallPopup" style="display:none;position:fixed;inset:0;z-index:2147483550;align-items:center;justify-content:center;padding:18px;background:rgba(17,17,17,0.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);">
+    <div style="position:relative;width:100%;max-width:360px;background:#facc15;border:1px solid #111;border-radius:18px;padding:22px 18px 18px;text-align:center;box-shadow:0 26px 70px rgba(0,0,0,0.28);animation:popIn 0.32s cubic-bezier(0.34,1.56,0.64,1);">
+    <button type="button" onclick="dmsCloseCallPopup()" aria-label="Close" style="position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid #111;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+      <i data-lucide="x" style="width:15px;height:15px;stroke-width:1;color:#111;"></i>
+    </button>
+    <p style="margin:0 0 16px;font-size:15px;font-weight:900;color:#111;line-height:1.35;">Call Dark Master Store to buy or for information</p>
+    <a href="tel:0687790223" onclick="dmsCloseCallPopup()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#16a34a;color:#fff;text-decoration:none;padding:14px;border-radius:999px;font-size:15px;font-weight:900;box-sizing:border-box;">
+      <i data-lucide="phone-call" style="width:18px;height:18px;stroke-width:1;color:#fff;"></i> Call now
+    </a>
+  </div>
+</div>
+
+<!-- FLOATING CALL BUTTON — main page + products only -->
+<div id="dmsCallFab" style="display:none;position:fixed;left:12px;right:12px;bottom:18px;z-index:2147483400;max-width:420px;margin:0 auto;background:#facc15;border:1px solid #111;border-radius:16px;padding:12px;box-shadow:0 18px 44px rgba(17,24,39,0.18);align-items:center;gap:10px;transform:translateY(130%);opacity:0;transition:transform 0.5s cubic-bezier(0.34,1.56,0.64,1),opacity 0.35s ease;">
+  <span style="flex:1;min-width:0;font-size:12.5px;font-weight:900;color:#111;line-height:1.3;">Call Dark Master Store to buy or for information</span>
+  <a href="tel:0687790223" style="display:flex;align-items:center;justify-content:center;gap:6px;background:#16a34a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:900;flex-shrink:0;">
+    <i data-lucide="phone-call" style="width:15px;height:15px;stroke-width:1;color:#fff;"></i> Call
+  </a>
+    <button type="button" onclick="dmsHideCallFab()" aria-label="Close" style="width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #111;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i data-lucide="x" style="width:14px;height:14px;stroke-width:1;color:#111;"></i>
+  </button>
+</div>
+
+<script>
+(function () {
+  var fab = document.getElementById('dmsCallFab');
+  function allowed() {
+    var lp = document.getElementById('loadingPopup');
+    if (lp && lp.style.display !== 'none') return false;
+    var admin = document.getElementById('adminPanel');
+    if (admin && !admin.classList.contains('hidden')) return false;
+    var p = window.appState && window.appState.currentPage;
+    return p === 'home' || p === 'products' || p === 'productDetail';
+  }
+  function show() {
+    if (!fab || window._dmsFabShown) return;
+    window._dmsFabShown = true;
+    fab.style.display = 'flex';
+    if (window.lucide) lucide.createIcons();
+    requestAnimationFrame(function () { fab.style.transform = 'translateY(0)'; fab.style.opacity = '1'; });
+  }
+  function hide() {
+    if (!fab || !window._dmsFabShown) return;
+    window._dmsFabShown = false;
+    fab.style.transform = 'translateY(130%)'; fab.style.opacity = '0';
+    setTimeout(function () { if (!window._dmsFabShown) fab.style.display = 'none'; }, 500);
+  }
+  window.dmsHideCallFab = function () {
+    window._dmsFabMuteUntil = Date.now() + 30000;
+    hide();
+  };
+  window.dmsSyncCallFab = function () {
+    if (allowed() && Date.now() > (window._dmsFabMuteUntil || 0)) show(); else hide();
+  };
+  window.dmsOpenCallPopup = function () {
+    var p = document.getElementById('dmsCallPopup'); if (!p) return;
+    p.style.display = 'flex';
+    if (window.lucide) lucide.createIcons();
+  };
+  window.dmsCloseCallPopup = function () {
+    var p = document.getElementById('dmsCallPopup'); if (p) p.style.display = 'none';
+  };
+  setInterval(window.dmsSyncCallFab, 800);
+  setTimeout(window.dmsSyncCallFab, 700);
+})();
+</script>
 <div id="dmsSellerPopup" style="display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:18px;background:rgba(17,17,17,0.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);">
   <div style="position:relative;width:100%;max-width:380px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:28px;padding:30px 22px 24px;text-align:center;box-shadow:0 26px 70px rgba(0,0,0,0.30);animation:popIn 0.34s cubic-bezier(0.34,1.56,0.64,1);">
 
@@ -1858,6 +1930,28 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
       <button type="button" class="dms-pick-close" onclick="dmsCloseCountryPicker()"><i data-lucide="x"></i></button>
     </div>
         <div class="dms-pick-body" id="dmsCountryListBody"></div>
+  </div>
+</div>
+
+<!-- WIDE PROVINCE PICKER — white -->
+<div id="dmsProvincePicker" class="dms-pick">
+  <div class="dms-pick-card">
+    <div class="dms-pick-head">
+      <h3><i data-lucide="map"></i> Which province / state?</h3>
+      <button type="button" class="dms-pick-close" onclick="dmsCloseProvincePicker()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="dms-pick-body" id="dmsProvinceListBody"></div>
+  </div>
+</div>
+
+<!-- WIDE CITY PICKER — white -->
+<div id="dmsCityPicker" class="dms-pick">
+  <div class="dms-pick-card">
+    <div class="dms-pick-head">
+      <h3><i data-lucide="building-2"></i> Which city?</h3>
+      <button type="button" class="dms-pick-close" onclick="dmsCloseCityPicker()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="dms-pick-body" id="dmsCityListBody"></div>
   </div>
 </div>
 
@@ -2664,8 +2758,10 @@ window.addEventListener('scroll', () => {
 
                         // Show only 6 featured products, then a View All button — no streaming flood
             const allProducts = window._randomPool ? [...window._randomPool] : [...window.appState.products];
-            renderProductGrid('featuredProducts', (window._randomPool || window.appState.products || []).slice(0, 6));
-             const _moreSet = (window._randomPool || window.appState.products || []).slice(6, 12);
+            const _starred = allProducts.filter(p => p.is_featured);
+            const _featuredSet = _starred.concat(allProducts.filter(p => !p.is_featured)).slice(0, 6);
+            renderProductGrid('featuredProducts', _featuredSet);
+             const _moreSet = allProducts.filter(p => _featuredSet.indexOf(p) === -1).slice(0, 6);
              const _moreSection = document.getElementById('moreProductsSection');
              if (_moreSection) _moreSection.style.display = _moreSet.length ? '' : 'none';
              if (_moreSet.length) renderProductGrid('moreProducts', _moreSet);
@@ -2816,7 +2912,7 @@ window.addEventListener('scroll', () => {
                     <img src="${images[3]}" alt="${product.name}" loading="lazy" />
                 </div>
             ` : `
-                <img src="${mainImage}" alt="${product.name}" class="w-full h-full object-contain p-2" loading="lazy" />
+                <img src="${mainImage}" alt="${product.name}" class="w-full h-full object-cover" loading="lazy" />
             `;
 
       return `
@@ -2860,13 +2956,15 @@ window.addEventListener('scroll', () => {
 </div>
 
 
-                        <div class="flex gap-2">
-                     <button onclick="event.stopPropagation(); ${inStock ? `addToCart('${product.id}')` : 'showAlert(\'Out of Stock\')'}" 
-    class="w-full ${inStock ? 'bg-yellow-400 hover:bg-yellow-500' : 'bg-gray-300 cursor-not-allowed'} text-black font-bold py-2 px-3 rounded-lg transition flex items-center justify-center gap-2 text-sm"
-    ${!inStock ? 'disabled' : ''}>
-    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+             <div class="flex gap-2" style="align-items:center;">
+                     <button onclick="event.stopPropagation(); ${inStock ? `addToCart('${product.id}')` : 'showAlert(\'Out of Stock\')'}"
+            class="dms-btn" style="border:1px solid #111;flex:1;min-width:0;white-space:nowrap;" ${!inStock ? 'disabled' : ''}>
+    <i data-lucide="shopping-cart" style="color:#facc15;"></i>
     ${inStock ? 'Add to Cart' : 'Out of Stock'}
 </button>
+<button onclick="event.stopPropagation(); dmsOpenCallPopup()" title="Call Dark Master Store" aria-label="Call Dark Master Store" class="dms-btn" style="border:1px solid #111;flex:0 0 auto;padding:8px 10px;">
+        <i data-lucide="phone" style="color:#16a34a;"></i>
+    </button>
                         </div>
                     </div>
                 </div>
@@ -2885,9 +2983,9 @@ window.addEventListener('scroll', () => {
 
             window.appState.currentProduct = product;
             const images = product.images || [];
-            const mainImage = images[0] || 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=800';
             const _dmsQty = window.dmsGetStock(product.id);
             const inStock = _dmsQty > 0;
+            const _pctOff = (product.original_price && product.original_price > product.price && product.price > 0) ? Math.round((1 - product.price / product.original_price) * 100) : 0;
 
             const content = `
                 <div class="grid md:grid-cols-2 gap-8">
@@ -2896,10 +2994,11 @@ window.addEventListener('scroll', () => {
                             <div class="dms-slider-track flex transition-transform duration-300 ease-out" style="touch-action:pan-y;">
                                 ${(images.length ? images : [mainImage]).map((img, i) => `
                                     <div class="dms-slider-slide flex-shrink-0 w-full aspect-[4/5] cursor-pointer" onclick="openLightbox('${img}')">
-                                        <img src="${img}" alt="${product.name} ${i+1}" class="w-full h-full object-contain p-2" loading="lazy" draggable="false" />
+                                        <img src="${img}" alt="${product.name} ${i+1}" class="w-full h-full object-cover" loading="lazy" draggable="false" />
                                     </div>
                                 `).join('')}
                             </div>
+                            ${_pctOff > 0 ? `<div style="position:absolute;top:10px;right:10px;z-index:14;background:#fff;border:1px solid #111;border-radius:10px;padding:4px 9px;font-size:12px;font-weight:900;color:#111;display:flex;align-items:center;gap:4px;"><i data-lucide="tag" style="width:12px;height:12px;stroke-width:1;"></i>${_pctOff}% OFF</div>` : ''}
                             ${(images.length > 1) ? `
                                 <button class="dms-slider-arrow left absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white shadow-md flex items-center justify-center z-10" onclick="dmsSlide(event,-1)"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
                                 <button class="dms-slider-arrow right absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white shadow-md flex items-center justify-center z-10" onclick="dmsSlide(event,1)"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
@@ -2921,12 +3020,12 @@ window.addEventListener('scroll', () => {
                             </div>
                             <span class="text-gray-600">(${product.rating_count || 0} reviews)</span>
                         </div>
-                        <div class="flex items-baseline gap-4 mb-6">
+                                 <div class="flex items-baseline gap-4 mb-6" style="flex-wrap:wrap;">
                             <span class="text-4xl font-bold">R${(product.price || 0).toFixed(2)}</span>
                             ${product.original_price && product.original_price > product.price ? `
                                 <span class="text-xl text-gray-500 line-through">R${product.original_price.toFixed(2)}</span>
                             ` : ''}
-                        </div>
+                           </div>
                         <p class="text-gray-700 mb-6">${product.description || ''}</p>
                         <div class="flex items-center gap-4 mb-6">
                             <span class="font-semibold">Quantity:</span>
@@ -4633,7 +4732,7 @@ ${msg.orderSummary && msg.orderSummary.items && msg.orderSummary.items.length > 
                         <i data-lucide="package" class="w-8 h-8"></i>
                         Manage Products
                     </h1>
-                    <button onclick="showAddProduct()" class="dms-btn dms-btn-dark"><i data-lucide="plus"></i> Add product</button>
+                                   <button onclick="showAddProduct()" class="dms-btn"><i data-lucide="plus" style="color:#facc15;"></i> Add product</button>
                     <button onclick="showBulkPriceEditor()" class="dms-btn"><i data-lucide="dollar-sign"></i> Bulk prices</button>
                     <button onclick="adminLoadAllProducts()" id="adminLoadAllBtn" class="dms-btn"><i data-lucide="refresh-cw"></i> Load all</button>
 
@@ -4727,7 +4826,15 @@ ${msg.orderSummary && msg.orderSummary.items && msg.orderSummary.items.length > 
 
             const next = !product.is_featured;
             product.is_featured = next;
-            if (window.renderAdminProducts) window.renderAdminProducts();
+
+            // Paint only the star. No table re-render, so no shift.
+            const btn = document.querySelector('button[onclick="toggleProductFeatured(\'' + productId + '\')"]');
+            const icon = btn ? btn.querySelector('svg') : null;
+            const paint = (on) => {
+                if (!icon) return;
+                icon.setAttribute('class', 'w-5 h-5 ' + (on ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'));
+            };
+            paint(next);
 
             try {
                 await setDoc(doc(db, 'products', productId), {
@@ -4736,7 +4843,7 @@ ${msg.orderSummary && msg.orderSummary.items && msg.orderSummary.items.length > 
             } catch (error) {
                 console.error('Error updating product:', error);
                 product.is_featured = !next;
-                if (window.renderAdminProducts) window.renderAdminProducts();
+                paint(!next);
                 showAlert('Could not save the featured star. Firestore is blocking the write.');
             }
         };
@@ -4965,36 +5072,51 @@ function showProductForm(product = null) {
                     <label class="block text-sm font-medium mb-2 flex items-center gap-2">
                         <i data-lucide="store" class="w-4 h-4" style="stroke-width:1;"></i> Shop that sells this product
                     </label>
-                    <button type="button" class="dms-wide-btn" onclick="dmsOpenStorePicker()">
+                    <button type="button" class="dms-wide-btn dms-shop-btn" onclick="dmsOpenStorePicker()">
                         <i data-lucide="store"></i>
                         <span id="soldByBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Choose a shop</span>
                         <i data-lucide="chevron-down" class="chev"></i>
                     </button>
                     <input type="hidden" name="soldBy" id="soldByValue" value="${product?.soldBy || product?.shop_name || ''}"/>
                     <p style="font-size:11px;color:#6b7280;margin:6px 2px 0;">USA shops first — every name ends with its country code. Picking a shop fills the location for you.</p>
-                    <button type="button" class="dms-wide-btn" style="margin-top:8px;" onclick="dmsOpenShopCatPicker()">
-                        <i data-lucide="layout-grid"></i>
-                        <span id="shopCatBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Choose a shop category</span>
-                        <i data-lucide="chevron-down" class="chev"></i>
-                    </button>
+                    <div style="margin-top:12px;">
+                        <label class="block text-sm font-medium mb-2 flex items-center gap-2">
+                            <i data-lucide="tag" class="w-4 h-4" style="stroke-width:1;"></i> Category *
+                        </label>
+                        <button type="button" class="dms-wide-btn" onclick="dmsOpenCategoryPicker()">
+                            <i data-lucide="tag"></i>
+                            <span id="categoryBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Choose a category</span>
+                            <i data-lucide="chevron-down" class="chev"></i>
+                        </button>
+                        <input type="hidden" name="category_id" id="categoryIdValue" value="${product?.category_id || ''}"/>
+                    </div>
                     <input type="hidden" name="shop_category" id="shopCategoryValue" value="${product?.shop_category || ''}"/>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium mb-2 flex items-center gap-2">
+                    <label class="block text-sm font-medium mb-2 flex items-center gap-2" style="margin-top:20px;">
                         <i data-lucide="map-pin" class="w-4 h-4" style="stroke-width:1;"></i> Location — country, then city
                     </label>
-                    <button type="button" class="dms-wide-btn" onclick="dmsOpenCountryPicker()">
+                    <button type="button" class="dms-wide-btn" style="border-color:#1e3a5f;" onclick="dmsOpenCountryPicker()">
                         <i data-lucide="globe"></i>
                         <span id="locCountryLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Choose a country</span>
                         <i data-lucide="chevron-down" class="chev"></i>
                     </button>
                     <input type="hidden" id="locCountry" value=""/>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
-                        <select id="locProvince" onchange="dmsFillCities()" style="width:100%;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;font-size:13px;outline:none;background:#fff;"></select>
-                        <select id="locCity" onchange="dmsSyncLocation()" style="width:100%;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;font-size:13px;outline:none;background:#fff;"></select>
+                        <button type="button" class="dms-wide-btn" style="border-color:#1e3a5f;padding:11px 10px;font-size:12.5px;" onclick="dmsOpenProvincePicker()">
+                            <i data-lucide="map"></i>
+                            <span id="locProvinceLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Province / State</span>
+                        </button>
+                        <button type="button" class="dms-wide-btn" style="border-color:#1e3a5f;padding:11px 10px;font-size:12.5px;" onclick="dmsOpenCityPicker()">
+                            <i data-lucide="building-2"></i>
+                            <span id="locCityLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">City</span>
+                        </button>
                     </div>
-                    <input type="text" id="locTyped" oninput="dmsSyncLocation()" placeholder="Or just type the location yourself" style="width:100%;margin-top:6px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;font-size:13px;outline:none;background:#fff;box-sizing:border-box;"/>
+                    <input type="hidden" id="locProvince" value=""/>
+                    <input type="hidden" id="locCity" value=""/>
+
+                    <input type="text" id="locTyped" oninput="dmsSyncLocation()" placeholder="Or just type the location yourself" style="width:100%;margin-top:6px;padding:10px 12px;border:1px solid #1e3a5f;border-radius:10px;font-size:13px;outline:none;background:#fff;color-scheme:light;box-sizing:border-box;"/>
                     <input type="hidden" name="location" id="locValue" value="${product?.location || ''}"/>
                     <p id="locPreview" style="font-size:11px;color:#6b7280;margin:6px 0 0;">Pick a country — the city fills itself</p>
                 </div>
@@ -5014,17 +5136,7 @@ function showProductForm(product = null) {
                 
                                    
 
-                <div>
-              <label class="block text-sm font-medium mb-2 flex items-center gap-2">
-                        <i data-lucide="tag" class="w-4 h-4" style="stroke-width:1;"></i> Category *
-                    </label>
-                    <button type="button" class="dms-wide-btn" onclick="dmsOpenCategoryPicker()">
-                        <i data-lucide="tag"></i>
-                        <span id="categoryBtnLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Choose a category</span>
-                        <i data-lucide="chevron-down" class="chev"></i>
-                    </button>
-                    <input type="hidden" name="category_id" id="categoryIdValue" value="${product?.category_id || ''}"/>
-                </div>
+                
 
                 <div>
                     <label class="block text-sm font-medium mb-2">Sizes (comma separated)</label>
@@ -5080,18 +5192,17 @@ function showProductForm(product = null) {
                 </div>
                 
 
-      <!-- CUSTOM REVIEWS SECTION -->
-                <div style="border:1.5px solid #e5e7eb;border-radius:14px;padding:12px;background:#ffffff;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <label style="font-size:14px;font-weight:700;color:#111827;display:flex;align-items:center;gap:8px;">
-                            <i data-lucide="message-circle" style="width:18px;height:18px;color:#4b5563;"></i> Custom Reviews
+      <div style="border:1.5px solid #e5e7eb;border-radius:14px;padding:12px;background:#ffffff;margin-top:26px;">
+                    <div class="dms-rev-head">
+                        <label class="dms-rev-label">
+                            <i data-lucide="message-circle" style="width:17px;height:17px;color:#4b5563;"></i> Custom Reviews
                         </label>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
-                        <button type="button" onclick="addReviewRow()" style="background:linear-gradient(135deg,#111827,#1e293b);color:#facc15;border:none;padding:8px 15px;border-radius:10px;font-weight:700;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(17,24,39,0.25);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px rgba(17,24,39,0.35);'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(17,24,39,0.25);">
-                            <i data-lucide="plus" style="width:14px;height:14px;"></i> Add Review
+                        <div class="dms-rev-actions">
+                        <button type="button" onclick="addReviewRow()" style="background:linear-gradient(135deg,#111827,#1e293b);color:#facc15;border:none;border-radius:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                            <i data-lucide="plus" style="width:13px;height:13px;"></i> Add Review
                         </button>
-                        <button type="button" onclick="autoCreateReview()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;padding:8px 15px;border-radius:10px;font-weight:700;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(22,163,74,0.3);transition:all 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 12px rgba(22,163,74,0.4);'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(22,163,74,0.3);">
-                            <i data-lucide="wand-2" style="width:14px;height:14px;"></i> Create a Review
+                        <button type="button" onclick="autoCreateReview()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                            <i data-lucide="wand-2" style="width:13px;height:13px;"></i> Create a Review
                         </button>
                         </div>
                     </div>
@@ -5099,12 +5210,12 @@ function showProductForm(product = null) {
                     <div id="reviewsContainer"></div>
                 </div>
 
-                <div style="display:flex;gap:12px;margin-top:8px;">
-                    <button type="button" onclick="showAdminPage('products')" class="dms-btn" style="flex:1;padding:12px;">
-                        <i data-lucide="x"></i> Cancel
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+                    <button type="button" onclick="showAdminPage('products')" class="dms-btn">
+                        <i data-lucide="x" style="color:#facc15;"></i> Cancel
                     </button>
-                    <button type="submit" class="dms-btn dms-btn-dark" style="flex:1.5;padding:12px;">
-                        <i data-lucide="check"></i> ${isEdit ? 'Update product' : 'Create product'}
+                    <button type="submit" class="dms-btn dms-btn-dark">
+                        <i data-lucide="check" style="color:#facc15;"></i> ${isEdit ? 'Update product' : 'Create product'}
                     </button>
                 </div>
             </form>
@@ -5978,19 +6089,25 @@ window.dmsInitLocation = function (existing) {
   if (lbl) lbl.textContent = 'Choose a country';
   var typed = document.getElementById('locTyped');
   if (typed) typed.value = existing || '';
-  document.getElementById('locProvince').innerHTML = '<option value="">Province / State</option>';
-  document.getElementById('locCity').innerHTML = '<option value="">City</option>';
+  document.getElementById('locProvince').value = '';
+  document.getElementById('locCity').value = '';
+  var plbl = document.getElementById('locProvinceLabel'); if (plbl) plbl.textContent = 'Province / State';
+  var clbl = document.getElementById('locCityLabel'); if (clbl) clbl.textContent = 'City';
   var v = document.getElementById('locValue'); if (v) v.value = existing || '';
   var p = document.getElementById('locPreview'); if (p) p.textContent = existing || 'Pick a country — the city fills itself';
   if (!existing) window.dmsSetCountry('South Africa');
 };
 
+window.DMS_FLAGS = {"South Africa":"za","Eswatini":"sz","Lesotho":"ls","Botswana":"bw","Namibia":"na","Nigeria":"ng","United Arab Emirates":"ae","Australia":"au","Canada":"ca","Japan":"jp","South Korea":"kr","Bangladesh":"bd","Pakistan":"pk","Indonesia":"id","Thailand":"th","Malaysia":"my","Singapore":"sg","Philippines":"ph","Sri Lanka":"lk","Nepal":"np","Mexico":"mx","Argentina":"ar","Colombia":"co","Chile":"cl","Egypt":"eg","Morocco":"ma","Ghana":"gh","Ethiopia":"et","Tanzania":"tz","Uganda":"ug","Rwanda":"rw","Zambia":"zm","Malawi":"mw","Angola":"ao","Saudi Arabia":"sa","Qatar":"qa","Israel":"il","Russia":"ru","Ukraine":"ua","Poland":"pl","Czechia":"cz","Romania":"ro","Hungary":"hu","Greece":"gr","Austria":"at","Switzerland":"ch","Sweden":"se","Norway":"no","Denmark":"dk","Finland":"fi","Ireland":"ie","Belgium":"be","New Zealand":"nz"};
+
 window.dmsOpenCountryPicker = function () {
   var body = document.getElementById('dmsCountryListBody'); if (!body) return;
   var cur = (document.getElementById('locCountry') || {}).value || '';
   body.innerHTML = window.DMS_COUNTRIES.map(function (c, i) {
+    var code = (window.DMS_FLAGS || {})[c] || 'un';
     return '<button type="button" class="dms-pick-row' + (c === cur ? ' sel' : '') + '" onclick="dmsPickCountry(' + i + ')">' +
-      '<i data-lucide="globe"></i><span class="lbl">' + c + '</span></button>';
+      '<img src="https://flagcdn.com/w40/' + code + '.png" alt="" style="width:22px;height:15px;object-fit:cover;border-radius:3px;flex-shrink:0;box-shadow:0 0 0 1px #e5e7eb;" onerror="this.style.display=\'none\'"/>' +
+      '<span class="lbl">' + c + '</span></button>';
   }).join('');
   document.getElementById('dmsCountryPicker').classList.add('on');
   if (window.lucide) lucide.createIcons();
@@ -6014,18 +6131,63 @@ window.dmsSetCountry = function (name) {
 
 window.dmsFillProvinces = function () {
   var country = document.getElementById('locCountry').value;
-  var list = country ? dmsPlacesFor(country) : [];
-  var sel = document.getElementById('locProvince');
-  sel.innerHTML = '<option value="">Province / State</option>' + list.map(function (p) { return '<option>' + p.name + '</option>'; }).join('');
-  window.dmsFillCities()
+  window.dmsProvinceList = country ? dmsPlacesFor(country).map(function (p) { return p.name; }) : [];
+  var hid = document.getElementById('locProvince'); if (hid) hid.value = '';
+  var lbl = document.getElementById('locProvinceLabel'); if (lbl) lbl.textContent = 'Province / State';
+  window.dmsFillCities();
 };
 
 window.dmsFillCities = function () {
   var country = document.getElementById('locCountry').value;
   var provName = document.getElementById('locProvince').value;
   var prov = country ? dmsPlacesFor(country).filter(function (p) { return p.name === provName; })[0] : null;
-  var sel = document.getElementById('locCity');
-  sel.innerHTML = '<option value="">City</option>' + (prov ? prov.cities.map(function (c) { return '<option>' + c + '</option>'; }).join('') : '');
+  window.dmsCityList = prov ? prov.cities.slice() : [];
+  var hid = document.getElementById('locCity'); if (hid) hid.value = '';
+  var lbl = document.getElementById('locCityLabel'); if (lbl) lbl.textContent = 'City';
+  window.dmsSyncLocation();
+};
+
+window.dmsOpenProvincePicker = function () {
+  var body = document.getElementById('dmsProvinceListBody'); if (!body) return;
+  var cur = (document.getElementById('locProvince') || {}).value || '';
+  var list = window.dmsProvinceList || [];
+  body.innerHTML = list.length ? list.map(function (name, i) {
+    return '<button type="button" class="dms-pick-row' + (name === cur ? ' sel' : '') + '" onclick="dmsPickProvince(' + i + ')">' +
+      '<i data-lucide="map"></i><span class="lbl">' + name + '</span></button>';
+  }).join('') : '<div style="padding:10px 8px;font-size:13px;color:#6b7280;">Pick a country first.</div>';
+  document.getElementById('dmsProvincePicker').classList.add('on');
+  if (window.lucide) lucide.createIcons();
+};
+window.dmsCloseProvincePicker = function () {
+  var m = document.getElementById('dmsProvincePicker'); if (m) m.classList.remove('on');
+};
+window.dmsPickProvince = function (i) {
+  var name = (window.dmsProvinceList || [])[i]; if (!name) return;
+  var hid = document.getElementById('locProvince'); if (hid) hid.value = name;
+  var lbl = document.getElementById('locProvinceLabel'); if (lbl) lbl.textContent = name;
+  window.dmsCloseProvincePicker();
+  window.dmsFillCities();
+};
+
+window.dmsOpenCityPicker = function () {
+  var body = document.getElementById('dmsCityListBody'); if (!body) return;
+  var cur = (document.getElementById('locCity') || {}).value || '';
+  var list = window.dmsCityList || [];
+  body.innerHTML = list.length ? list.map(function (name, i) {
+    return '<button type="button" class="dms-pick-row' + (name === cur ? ' sel' : '') + '" onclick="dmsPickCity(' + i + ')">' +
+      '<i data-lucide="building-2"></i><span class="lbl">' + name + '</span></button>';
+  }).join('') : '<div style="padding:10px 8px;font-size:13px;color:#6b7280;">Pick a province first.</div>';
+  document.getElementById('dmsCityPicker').classList.add('on');
+  if (window.lucide) lucide.createIcons();
+};
+window.dmsCloseCityPicker = function () {
+  var m = document.getElementById('dmsCityPicker'); if (m) m.classList.remove('on');
+};
+window.dmsPickCity = function (i) {
+  var name = (window.dmsCityList || [])[i]; if (!name) return;
+  var hid = document.getElementById('locCity'); if (hid) hid.value = name;
+  var lbl = document.getElementById('locCityLabel'); if (lbl) lbl.textContent = name;
+  window.dmsCloseCityPicker();
   window.dmsSyncLocation();
 };
 
@@ -6143,10 +6305,12 @@ window.dmsOpenStorePicker = function () {
     var rows = window.DMS_STORES.filter(function (s) { return s.c === code; });
     if (!rows.length) return;
     html += '<div class="dms-pick-group">' + code + '</div>';
+    var palette = ['#2563eb', '#111111', '#ef4444', '#a855f7', '#f97316', '#1e3a5f'];
     rows.forEach(function (s) {
       var i = window.DMS_STORES.indexOf(s);
+      var col = palette[i % palette.length];
       html += '<button type="button" class="dms-pick-row' + (cur === window.dmsStoreLabel(s) ? ' sel' : '') + '" onclick="dmsPickStore(' + i + ')">' +
-        '<i data-lucide="' + s.icon + '"></i><span class="lbl">' + s.n + '</span><span class="code">' + s.c + '</span></button>';
+        '<i data-lucide="' + s.icon + '" style="color:' + col + ';stroke-width:1;"></i><span class="lbl">' + s.n + '</span><span class="code">' + s.c + '</span></button>';
     });
   });
   body.innerHTML = html;
@@ -6195,12 +6359,13 @@ window.dmsOpenCategoryPicker = function () {
   if (!cats.length) {
     html += '<div style="padding:10px 8px;font-size:13px;color:#6b7280;">No categories yet — add one in the Categories page.</div>';
   }
-  cats.forEach(function (c) {
+  var catPalette = ['#2563eb', '#111111', '#ef4444', '#a855f7', '#f97316', '#1e3a5f'];
+  cats.forEach(function (c, idx) {
     var nm = String(c.name || '').replace(/'/g, '&#39;');
+    var col = catPalette[idx % catPalette.length];
     html += '<button type="button" class="dms-pick-row' + (cur === c.id ? ' sel' : '') + '" onclick="dmsPickCategory(\'' + c.id + '\',\'' + nm + '\')">' +
-      '<i data-lucide="' + window.dmsCatIcon(c.name) + '"></i>' +
+      '<i data-lucide="' + window.dmsCatIcon(c.name) + '" style="color:' + col + ';stroke-width:1;"></i>' +
       '<span class="lbl">' + c.name + '</span>' +
-      (cur === c.id ? '<span class="code">Selected</span>' : '') +
       '</button>';
   });
   body.innerHTML = html;
@@ -6563,7 +6728,7 @@ window.addReviewRow = function(existingReview) {
   const idx = container.children.length;
   const div = document.createElement('div');
   const rating = existingReview?.rating || 5;
-  div.style.cssText = 'border:1.5px solid #e5e7eb;border-radius:16px;padding:0;margin-bottom:14px;background:#fff;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.04);';
+  div.style.cssText = 'border:2px solid #a855f7;border-radius:16px;padding:0;margin-bottom:14px;background:#fff;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.04);';
   div.setAttribute('data-rev-idx', idx);
   div.setAttribute('data-existing-avatar', existingReview?.avatar || '');
   div.innerHTML = `
@@ -7136,8 +7301,8 @@ async function renderSellerDashboard(seller) {
                     <p style="font-size:12px;color:#6b7280;margin:0;">Revenue</p>
                 </div>
             </div>
-            <button onclick="showSellerPage('addProduct')" style="width:100%;background:#facc15;color:#111;font-weight:800;padding:14px;border:none;border-radius:14px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+<button onclick="showSellerPage('addProduct')" style="width:100%;background:#facc15;color:#111;font-weight:800;padding:15px;border:none;border-radius:16px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;box-shadow:0 6px 18px rgba(250,204,21,0.38);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Add New Product
                     </button>
 
@@ -7199,8 +7364,8 @@ async function renderSellerProducts(seller) {
     sellerContent.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
             <h2 style="font-size:20px;font-weight:800;margin:0;">My Products (${products.length})</h2>
-            <button onclick="showSellerPage('addProduct')" style="background:#facc15;color:#111;font-weight:700;padding:10px 18px;border:none;border-radius:10px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <button onclick="showSellerPage('addProduct')" style="background:#facc15;color:#111;font-weight:800;padding:11px 18px;border:none;border-radius:14px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(250,204,21,0.35);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Add Product
             </button>
         </div>
@@ -7817,8 +7982,8 @@ function renderAdminProductsWithSearch() {
                 <i data-lucide="package" class="w-8 h-8"></i>
                 Manage Products
             </h1>
-            <button onclick="showAddProduct()" class="dms-btn dms-btn-dark">
-<i data-lucide="plus"></i>
+            <button onclick="showAddProduct()" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#facc15;color:#111;border:none;border-radius:14px;padding:12px 20px;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(250,204,21,0.35);">
+<i data-lucide="plus" style="width:16px;height:16px;stroke-width:1;color:#fff;"></i>
 Add New Product
 </button>
             <button onclick="adminLoadAllProducts()" id="adminLoadAllBtn" style="background:white;color:#111;font-weight:800;padding:12px 16px;border:2px solid #e5e7eb;border-radius:14px;font-size:15px;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);transition:all 0.2s;" onmouseover="this.style.borderColor='#facc15';this.style.boxShadow='0 4px 15px rgba(250,204,21,0.3)'" onmouseout="this.style.borderColor='#e5e7eb';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.08)'">

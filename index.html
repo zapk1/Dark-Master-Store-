@@ -76,6 +76,42 @@
         .product-card { transition: box-shadow 0.3s; }
         .product-card:hover { box-shadow: 0 12px 28px rgba(0,0,0,0.12); }
         .product-card:active { transform: none; }
+
+                /* Product photo shown whole, with a blurred copy of the same photo filling the sides */
+        .product-card .aspect-square {
+            overflow: hidden !important;
+            position: relative !important;
+            background: #fff;
+        }
+        .product-card .aspect-square > img.dms-img-blur {
+            position: absolute !important;
+            top: 50% !important;
+            left: 50% !important;
+            width: 150% !important;
+            height: 150% !important;
+            max-width: none !important;
+            max-height: none !important;
+            object-fit: cover !important;
+            transform: translate(-50%, -50%);
+            filter: blur(18px);
+            z-index: 0 !important;
+            pointer-events: none;
+        }
+        .product-card .aspect-square > img.dms-img-main {
+            position: relative !important;
+            z-index: 1 !important;
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain !important;
+            display: block !important;
+        }
+        .dms-slider-slide img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            object-position: center !important;
+            display: block !important;
+        }
         
         .combo-image-grid {
             display: grid;
@@ -2912,7 +2948,9 @@ window.addEventListener('scroll', () => {
                     <img src="${images[3]}" alt="${product.name}" loading="lazy" />
                 </div>
             ` : `
-                <img src="${mainImage}" alt="${product.name}" class="w-full h-full object-cover" loading="lazy" />
+                <img src="${mainImage}" alt="" aria-hidden="true" class="dms-img-blur" loading="lazy" />
+                <img src="${mainImage}" alt="${product.name}" class="dms-img-main" loading="lazy" />
+            `; 
             `;
 
       return `
@@ -4902,18 +4940,14 @@ window.dmsSquareImage = function (file) {
         var url = URL.createObjectURL(file);
         var img = new Image();
         img.onload = function () {
+            var scale = Math.min(1, size / Math.max(img.width, img.height));
+            var w = Math.max(1, Math.round(img.width * scale));
+            var h = Math.max(1, Math.round(img.height * scale));
             var canvas = document.createElement('canvas');
-            canvas.width = size; canvas.height = size;
+            canvas.width = w; canvas.height = h;
             var ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, size, size);
-            var pad = Math.round(size * 0.03);
-            var box = size - pad * 2;
-            var scale = Math.min(box / img.width, box / img.height);
-            var w = Math.round(img.width * scale);
-            var h = Math.round(img.height * scale);
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+            ctx.drawImage(img, 0, 0, w, h);
             URL.revokeObjectURL(url);
             canvas.toBlob(function (blob) {
                 if (!blob) { resolve(file); return; }

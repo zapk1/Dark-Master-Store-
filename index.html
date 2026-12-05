@@ -93,10 +93,12 @@
             max-height: none !important;
             object-fit: cover !important;
             transform: translate(-50%, -50%);
-            filter: blur(18px);
+             filter: blur(22px) saturate(1.6);
+            opacity: 0.95;
             z-index: 0 !important;
             pointer-events: none;
         }
+      .product-card .aspect-square { background: #fff; }
         .product-card .aspect-square > img.dms-img-main {
             position: relative !important;
             z-index: 1 !important;
@@ -2950,7 +2952,6 @@ window.addEventListener('scroll', () => {
             ` : `
                 <img src="${mainImage}" alt="" aria-hidden="true" class="dms-img-blur" loading="lazy" />
                 <img src="${mainImage}" alt="${product.name}" class="dms-img-main" loading="lazy" />
-            `; 
             `;
 
       return `

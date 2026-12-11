@@ -577,6 +577,22 @@
 .dms-icon-btn i,.dms-icon-btn svg{width:14px;height:14px;stroke-width:1;color:#111;}
 .dms-icon-btn.danger i,.dms-icon-btn.danger svg{color:#dc2626;}
 
+/* ===== MARKETING HTML (email builder) ===== */
+.mkt-card{background:#fff;border:2px solid #e5e7eb;border-radius:14px;overflow:hidden;cursor:pointer;position:relative;transition:border-color .15s,background .15s;}
+.mkt-card:hover{border-color:#111;}
+.mkt-card.sel{border-color:#111;background:#111;}
+.mkt-card img{width:100%;height:104px;object-fit:cover;display:block;background:#f9fafb;}
+.mkt-card .mkt-nm{font-size:11px;font-weight:700;color:#111;margin:0;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;}
+.mkt-card .mkt-pr{font-size:12px;font-weight:800;color:#6b7280;margin:3px 0 0;}
+.mkt-card.sel .mkt-nm{color:#fff;}
+.mkt-card.sel .mkt-pr{color:#d4d4d4;}
+.mkt-tick{position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;z-index:2;}
+.mkt-card.sel .mkt-tick{background:#fff;}
+.mkt-tick svg{width:13px;height:13px;stroke-width:3;color:#fff;}
+.mkt-card.sel .mkt-tick svg{color:#111;}
+.mkt-prev-box{background:#e5e7eb;border-radius:14px;padding:14px;max-height:620px;overflow-y:auto;}
+.mkt-prev-frame{display:block;width:100%;max-width:600px;height:640px;margin:0 auto;background:#fff;border:0;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.12);}
+
 /* ===== Brand strip: small squares drifting right → left ===== */
 .brand-strip{position:relative;overflow:hidden;background:#fff;padding:14px 0;margin:10px 0;border-top:1px solid #f3f4f6;border-bottom:1px solid #f3f4f6;}
 .brand-track{display:flex;width:max-content;gap:10px;animation:brandScroll 60s linear infinite;}
@@ -1457,6 +1473,10 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
                     <button onclick="showAdminPage('sellers')" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
                         <i data-lucide="dollar-sign" style="width:30px;height:30px;color:white;"></i>
                         Sellers
+                    </button>
+                                        <button onclick="showAdminPage('marketing')" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition">
+                        <i data-lucide="mail" style="width:20px;height:20px;stroke-width:2;"></i>
+                        Marketing HTML
                     </button>
                     <button onclick="showAdminPage('danger')" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-red-900 transition text-red-400">
                         <i data-lucide="alert-triangle" class="w-5 h-5"></i>
@@ -7816,7 +7836,8 @@ window.showAdminPage = function(pageName) {
     else if (pageName === 'orders') { renderAdminOrders(); }
     else if (pageName === 'messages') { renderAdminMessages(); }
     else if (pageName === 'users') { renderAdminUsers(); }
-    else if (pageName === 'sellers') { renderAdminSellers(); }
+        else if (pageName === 'sellers') { renderAdminSellers(); }
+    else if (pageName === 'marketing') { renderAdminMarketing(); }
     else if (pageName === 'danger') { renderAdminDangerZone(); }
     lucide.createIcons();
 };
@@ -8741,6 +8762,334 @@ window.adminLoadAllProducts = async function() {
     }
 };
 // =============================================
+
+         // ============================================================
+// ADMIN → MARKETING HTML
+// Pick products, build a shopping email that mirrors the store,
+// preview it, copy the full HTML code.
+// ============================================================
+window._mktAll = [];
+window._mktSel = new Set();
+window._mktFiltered = [];
+window._mktHtml = '';
+
+window.renderAdminMarketing = function () {
+    document.getElementById('adminContent').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+            <h1 style="font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px;margin:0;">
+                <i data-lucide="mail" style="width:26px;height:26px;stroke-width:2;"></i> Marketing HTML
+            </h1>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button onclick="mktSelectAll()" class="dms-btn"><i data-lucide="check-square"></i> Select all</button>
+                <button onclick="mktClearSel()" class="dms-btn"><i data-lucide="square"></i> Clear</button>
+            </div>
+        </div>
+
+        <!-- SEARCH -->
+        <div style="position:relative;margin-bottom:14px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);pointer-events:none;">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="mktSearch" type="text" placeholder="Search products by name or category..." oninput="mktFilter(this.value)"
+                style="width:100%;padding:14px 16px 14px 48px;border:2px solid #e5e7eb;border-radius:14px;font-size:15px;outline:none;background:#fff;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,0.04);"
+                onfocus="this.style.borderColor='#facc15'" onblur="this.style.borderColor='#e5e7eb'"/>
+        </div>
+
+        <!-- SETTINGS -->
+        <div style="background:#fff;border:2px solid #e5e7eb;border-radius:16px;padding:14px;margin-bottom:14px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                    <label style="font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:5px;">Website link</label>
+                    <input id="mktSiteUrl" type="text" value="https://darkmasterstore.beelzeapps.co.za"
+                        style="width:100%;padding:11px 13px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:13px;outline:none;background:#fafafa;box-sizing:border-box;"
+                        onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+                </div>
+                <div>
+                    <label style="font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:5px;">Phone number</label>
+                    <input id="mktPhone" type="text" value="068 779 0223"
+                        style="width:100%;padding:11px 13px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:13px;outline:none;background:#fafafa;box-sizing:border-box;"
+                        onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
+                <p id="mktCount" style="font-size:12.5px;font-weight:800;color:#111;margin:0;display:flex;align-items:center;gap:6px;">
+                    <i data-lucide="check-circle" style="width:15px;height:15px;stroke-width:2;"></i> 0 selected
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button onclick="mktGenerate()" class="dms-btn dms-btn-dark"><i data-lucide="eye" style="color:#facc15;"></i> Preview email</button>
+                    <button onclick="mktGetCode()" class="dms-btn"><i data-lucide="code"></i> Get code</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRODUCT GRID -->
+        <div id="mktProductGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;">
+            <p style="color:#6b7280;padding:30px;grid-column:1/-1;text-align:center;font-weight:700;">Loading products...</p>
+        </div>
+
+        <!-- PREVIEW -->
+        <div id="mktPreviewWrap" style="display:none;margin-top:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                <p style="font-size:13px;font-weight:800;margin:0;display:flex;align-items:center;gap:6px;">
+                    <i data-lucide="mail" style="width:15px;height:15px;stroke-width:2;"></i> Email preview
+                </p>
+                                <button onclick="mktCopyPreview()" title="Copy the whole preview HTML" aria-label="Copy the whole preview HTML" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background:#fff;border:1px solid #111;border-radius:9px;cursor:pointer;padding:0;">
+                    <i data-lucide="copy" style="width:14px;height:14px;stroke-width:1;color:#111;"></i>
+                </button>
+            </div>
+                        <div class="mkt-prev-box"><iframe class="mkt-prev-frame" id="mktPreviewFrame" title="Email preview"></iframe></div>
+        </div>
+
+        <!-- CODE -->
+        <div id="mktCodeWrap" style="display:none;margin-top:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                <p style="font-size:13px;font-weight:800;margin:0;display:flex;align-items:center;gap:6px;">
+                    <i data-lucide="code" style="width:15px;height:15px;stroke-width:2;"></i> HTML code
+                </p>
+                <button onclick="mktCopyCode()" class="dms-btn"><i data-lucide="copy"></i> Copy</button>
+            </div>
+            <textarea id="mktCode" readonly style="width:100%;min-height:260px;padding:14px;border:2px solid #e5e7eb;border-radius:14px;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.6;background:#fff;outline:none;resize:vertical;box-sizing:border-box;"></textarea>
+        </div>
+    `;
+    lucide.createIcons();
+    mktLoadAll();
+};
+
+async function mktLoadAll() {
+    const grid = document.getElementById('mktProductGrid');
+    try {
+        const snap = await getDocs(collection(db, 'products'));
+        window._mktAll = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+        console.error('Marketing: product load failed', e);
+        window._mktAll = [...(window.appState.products || [])];
+    }
+    window._mktFiltered = window._mktAll.slice();
+    mktRenderGrid();
+}
+
+function mktRenderGrid() {
+    const grid = document.getElementById('mktProductGrid');
+    if (!grid) return;
+    if (!window._mktFiltered.length) {
+        grid.innerHTML = '<p style="color:#9ca3af;padding:40px;grid-column:1/-1;text-align:center;font-weight:700;">No products found</p>';
+        return;
+    }
+    grid.innerHTML = window._mktFiltered.map(p => {
+        const on = window._mktSel.has(p.id);
+        const img = (p.images && p.images[0]) || 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=200';
+        return '<div class="mkt-card' + (on ? ' sel' : '') + '" onclick="mktToggle(\'' + p.id + '\')">' +
+            '<div class="mkt-tick"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+            '<img src="' + img + '" alt="" loading="lazy" onerror="this.src=\'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=200\'"/>' +
+            '<div style="padding:7px 8px 9px;">' +
+                '<p class="mkt-nm">' + mktEsc(p.name || 'Product') + '</p>' +
+                '<p class="mkt-pr">R' + Number(p.price || 0).toFixed(2) + '</p>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+    mktUpdateCount();
+}
+
+window.mktFilter = function (q) {
+    const s = (q || '').toLowerCase().trim();
+    window._mktFiltered = !s ? window._mktAll.slice() : window._mktAll.filter(p =>
+        (p.name || '').toLowerCase().includes(s) ||
+        (p.description || '').toLowerCase().includes(s) ||
+        (p.shop_category || '').toLowerCase().includes(s)
+    );
+    mktRenderGrid();
+};
+
+window.mktToggle = function (id) {
+    if (window._mktSel.has(id)) window._mktSel.delete(id); else window._mktSel.add(id);
+    mktRenderGrid();
+};
+
+window.mktSelectAll = function () {
+    window._mktFiltered.forEach(p => window._mktSel.add(p.id));
+    mktRenderGrid();
+};
+
+window.mktClearSel = function () {
+    window._mktSel.clear();
+    mktRenderGrid();
+};
+
+function mktUpdateCount() {
+    const el = document.getElementById('mktCount');
+    if (el) el.innerHTML = '<i data-lucide="check-circle" style="width:15px;height:15px;stroke-width:2;"></i> ' + window._mktSel.size + ' selected';
+    if (window.lucide) lucide.createIcons();
+}
+
+function mktEsc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function mktSiteUrl() {
+    const v = (document.getElementById('mktSiteUrl') || {}).value || '';
+    return v.trim() || 'https://darkmasterstore.beelzeapps.co.za';
+}
+
+function mktPhoneRaw() {
+    const v = (document.getElementById('mktPhone') || {}).value || '';
+    return v.trim() || '068 779 0223';
+}
+
+function mktPhoneDial() {
+    return mktPhoneRaw().replace(/[^0-9+]/g, '');
+}
+
+// Put the generated email HTML on separate lines so the code reads vertical, not one long line
+function mktFormatHtml(html) {
+    var s = String(html || '').replace(/\r/g, '');
+    s = s.replace(/>\s*</g, '>\n<');
+    var lines = s.split('\n');
+    var out = [];
+    var indent = 0;
+    var voids = ['meta', 'link', 'br', 'img', 'hr', 'input', '!doctype'];
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) continue;
+        var isClose = /^<\//.test(line);
+        var isSelf = /\/>$/.test(line);
+        var m = line.match(/^<([a-zA-Z0-9!]+)/);
+        var tag = m ? m[1].toLowerCase() : '';
+        var isVoid = voids.indexOf(tag) !== -1;
+        if (isClose && indent > 0) indent--;
+        out.push(new Array(indent + 1).join('  ') + line);
+        var sameLinePair = tag ? new RegExp('^<' + tag + '[^>]*>[\\s\\S]*</' + tag + '>$', 'i').test(line) : false;
+        if (!isClose && !isSelf && !isVoid && !sameLinePair && /^</.test(line)) indent++;
+    }
+    return out.join('\n');
+}
+
+function mktBuildCard(p, site) {
+    const img = (p.images && p.images[0]) || '';
+    const price = Number(p.price || 0).toFixed(2);
+    const orig = Number(p.original_price || 0);
+    const struck = (orig > Number(p.price || 0) && orig > 0)
+        ? '<span style="font-size:11px;color:#9ca3af;text-decoration:line-through;font-weight:600;margin-left:6px;">R' + orig.toFixed(2) + '</span>'
+        : '';
+    const imgCell = img
+        ? '<img src="' + img + '" width="520" alt="' + mktEsc(p.name) + '" style="width:100%;max-width:520px;height:auto;display:block;border:0;outline:none;text-decoration:none;background:#f3f4f6;"/>'
+        : '<div style="width:100%;height:220px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#b0b6bd;text-align:center;line-height:220px;">&nbsp;</div>';
+    return '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;border:1px solid #eeeeee;border-radius:14px;background:#ffffff;">' +
+        '<tr><td align="center" valign="middle" style="height:220px;background:#f3f4f6;border-radius:14px 14px 0 0;line-height:0;font-size:0;">' + imgCell + '</td></tr>' +
+        '<tr><td style="padding:12px 14px 4px;font-family:Arial,Helvetica,sans-serif;">' +
+            '<div style="font-size:14px;font-weight:700;color:#111111;line-height:1.4;">' + mktEsc(p.name || 'Product') + '</div>' +
+            '<div style="font-size:16px;font-weight:800;color:#111111;margin-top:4px;">R' + price + struck + '</div>' +
+        '</td></tr>' +
+        '<tr><td style="padding:6px 14px 14px;">' +
+            '<a href="' + site + '" target="_blank" style="display:block;text-align:center;background:#111111;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:800;padding:13px 10px;border-radius:10px;">Add to Cart</a>' +
+        '</td></tr>' +
+    '</table>';
+}
+
+function mktBuildEmail(products, site, phone) {
+    const logo = 'https://media.base44.com/images/public/6a368605043ab211ab6e969d/656de048b_1000115603.png';
+    const cartSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:7px;"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>';
+    let rows = '';
+    for (let i = 0; i < products.length; i++) {
+        rows += '<tr><td style="padding:0 12px;">' + mktBuildCard(products[i], site) + '</td></tr>';
+    }
+    return '<!DOCTYPE html>' +
+    '<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">' +
+    '<title>Dark Master Store</title></head>' +
+    '<body style="margin:0;padding:0;background:#f2f2f2;">' +
+    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2f2;padding:18px 0;">' +
+    '<tr><td align="center">' +
+    '<table width="600" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;">' +
+
+        /* HEADER — same as the store */
+        '<tr><td style="background:#facc15;padding:18px 14px;text-align:center;">' +
+            '<img src="' + logo + '" width="54" alt="Dark Master Store" style="width:54px;height:auto;display:block;margin:0 auto 8px;border-radius:10px;"/>' +
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:19px;font-weight:900;color:#000000;letter-spacing:-0.3px;white-space:nowrap;">' +
+                cartSvg + 'DARK MASTER STORE' +
+                '<img src="https://flagcdn.com/w40/za.png" width="22" alt="ZA" style="width:22px;height:auto;vertical-align:middle;margin-left:7px;border-radius:3px;display:inline-block;"/>' +
+            '</div>' +
+            '<div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;color:#333333;margin-top:3px;letter-spacing:0.2px;">Shop products from factories</div>' +
+        '</td></tr>' +
+
+        /* INTRO */
+        '<tr><td style="padding:16px 16px 4px;text-align:center;font-family:Arial,Helvetica,sans-serif;">' +
+            '<div style="font-size:15px;font-weight:800;color:#111111;">New in the store</div>' +
+            '<div style="font-size:12px;color:#6b7280;margin-top:4px;">Factory prices — up to 50% off. Free delivery.</div>' +
+        '</td></tr>' +
+
+        /* PRODUCTS — one per row, always vertical */
+        '<tr><td style="padding:10px 0 0;">' +
+            '<table width="100%" cellpadding="0" cellspacing="0" border="0">' + rows + '</table>' +
+        '</td></tr>' +
+
+        /* BOTTOM BUTTONS */
+        '<tr><td align="center" style="padding:14px 12px 8px;">' +
+            '<table cellpadding="0" cellspacing="0" border="0"><tr>' +
+                '<td style="padding:0 5px;">' +
+                                        '<a href="' + site + '" target="_blank" style="display:inline-block;background:#facc15;color:#111111;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:900;padding:13px 22px;border-radius:99px;">Visit the Website</a>' +
+                '</td>' +
+                '<td style="padding:0 5px;">' +
+                    '<a href="tel:' + phone + '" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:900;padding:13px 22px;border-radius:99px;">CALL</a>' +
+                '</td>' +
+            '</tr></table>' +
+        '</td></tr>' +
+
+        /* CONTACT */
+        '<tr><td align="center" style="padding:6px 16px 20px;font-family:Arial,Helvetica,sans-serif;">' +
+            '<div style="font-size:11.5px;color:#6b7280;">To buy or ask — call <strong style="color:#111111;">' + mktEsc(mktPhoneRaw()) + '</strong></div>' +
+            '<div style="font-size:11.5px;color:#6b7280;margin-top:3px;">' + mktEsc(site.replace(/^https?:\/\//, '')) + '</div>' +
+        '</td></tr>' +
+
+        /* FOOTER */
+        '<tr><td style="background:#111111;padding:14px;text-align:center;font-family:Arial,Helvetica,sans-serif;">' +
+            '<div style="font-size:11px;font-weight:800;color:#facc15;">DARK MASTER STORE</div>' +
+            '<div style="font-size:10px;color:#9ca3af;margin-top:3px;">&copy; 2026 Dark Master Store. All rights reserved.</div>' +
+        '</td></tr>' +
+
+    '</table></td></tr></table></body></html>';
+}
+
+function mktSelectedProducts() {
+    return window._mktAll.filter(p => window._mktSel.has(p.id));
+}
+
+window.mktGenerate = function () {
+    const picked = mktSelectedProducts();
+    if (!picked.length) { showAlert('Tick at least one product first.'); return; }
+    window._mktHtml = mktBuildEmail(picked, mktSiteUrl(), mktPhoneDial());
+    const frame = document.getElementById('mktPreviewFrame');
+    const wrap = document.getElementById('mktPreviewWrap');
+    if (frame) frame.srcdoc = window._mktHtml;
+    if (wrap) wrap.style.display = 'block';
+    if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+};
+
+window.mktGetCode = function () {
+    const picked = mktSelectedProducts();
+    if (!picked.length) { showAlert('Tick at least one product first.'); return; }
+        window._mktHtml = mktBuildEmail(picked, mktSiteUrl(), mktPhoneDial());
+    const frame = document.getElementById('mktPreviewFrame');
+    if (frame) frame.srcdoc = window._mktHtml;
+        const code = document.getElementById('mktCode');
+    if (code) code.value = mktFormatHtml(window._mktHtml);
+    const pw = document.getElementById('mktPreviewWrap');
+    if (pw) pw.style.display = 'block';
+    const cw = document.getElementById('mktCodeWrap');
+    if (cw) { cw.style.display = 'block'; cw.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    lucide.createIcons();
+};
+
+window.mktCopyCode = function () {
+    if (!window._mktHtml) { mktGetCode(); }
+    navigator.clipboard.writeText(mktFormatHtml(window._mktHtml)).then(() => showAlert('HTML code copied.'));
+};
+
+window.mktCopyPreview = function () {
+    if (!window._mktHtml) { mktGenerate(); }
+    navigator.clipboard.writeText(mktFormatHtml(window._mktHtml)).then(() => showAlert('Full email HTML copied.'));
+};
 
          // Initialize app
         try {

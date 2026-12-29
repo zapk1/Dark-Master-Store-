@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://darkmasterstore.beelzeapps.co.za/sitemap.xml

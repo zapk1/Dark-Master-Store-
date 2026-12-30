@@ -24,7 +24,7 @@
     <meta name="google-play-app" content="app-id=YOUR_APP_ID">
 
     
-    <meta name="google-site-verification" content="google-site-verification=QMPnSGGFFJwdsfDF6ipSM5N4GVjfoAAzroCyCI2C89U">
+        <meta name="google-site-verification" content="QMPnSGGFFJwdsfDF6ipSM5N4GVjfoAAzroCyCI2C89U">
 
     
 <title>Dark Master Store | Electronics, Phone Accessories, Beauty &amp; T-Shirts</title>
@@ -107,12 +107,50 @@
             object-fit: contain !important;
             display: block !important;
         }
-        .dms-slider-slide img {
-            width: 100% !important;
-            height: 100% !important;
-            object-fit: cover !important;
-            object-position: center !important;
-            display: block !important;
+                .dms-slider-slide { position: relative; overflow: hidden; background:#fff; }
+        .dms-slider-slide img { width:100% !important; height:100% !important; display:block !important; }
+        .dms-slider-slide img.dms-slide-blur {
+            position: absolute !important;
+            top: 50% !important; left: 50% !important;
+            width: 150% !important; height: 150% !important;
+            max-width: none !important; max-height: none !important;
+            object-fit: cover !important; object-position: center !important;
+            transform: translate(-50%, -50%);
+            filter: blur(24px) saturate(1.6);
+            opacity: 0.95; z-index: 0 !important; pointer-events: none;
+        }
+        .dms-slider-slide img.dms-slide-main {
+            position: relative !important; z-index: 1 !important;
+            object-fit: contain !important; object-position: center !important;
+        }
+
+        /* ===== LOADING NEXT BATCH: bottom of the product list ===== */
+        @keyframes dmsLoadIconColor {
+            0%   { color: #facc15; }
+            25%  { color: #111111; }
+            50%  { color: #f59e0b; }
+            75%  { color: #111111; }
+            100% { color: #facc15; }
+        }
+        @keyframes dmsLoadBarSlide { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+        .dms-loadmore {
+            display: none; align-items: center; justify-content: center; gap: 10px;
+            padding: 20px 12px 26px; font-weight: 800; font-size: 13px; color: #111;
+        }
+        .dms-loadmore.on { display: flex; }
+        .dms-loadmore .cart-wrap {
+            width: 36px; height: 36px; border-radius: 50%; background: #111;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dms-loadmore .cart-wrap i, .dms-loadmore .cart-wrap svg {
+            width: 18px !important; height: 18px !important; stroke-width: 1.6;
+            animation: dmsLoadIconColor 1.8s ease-in-out infinite;
+        }
+        .dms-loadmore .bar { width: 62px; height: 3px; border-radius: 99px; overflow: hidden; background: #f3f4f6; }
+        .dms-loadmore .bar span {
+            display: block; width: 42%; height: 100%; border-radius: 99px;
+            background: linear-gradient(90deg, #facc15, #111, #facc15);
+            animation: dmsLoadBarSlide 1.2s linear infinite;
         }
         
         .combo-image-grid {
@@ -875,12 +913,12 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
         // Keep the floating icons hidden while the loading screen is up
         document.body.classList.add('dms-loading');
 
-                // Failsafe: only unlock if loadAllData truly hangs — normally hideLoading() does it (and opens the seller popup)
+                        // Failsafe: NEVER reveal the store before the first products are on screen —
+        // if the fetch is still running, just nudge the loader text and keep waiting
         setTimeout(function(){
             if (window._dmsAppReady) return;
-               if (window.hideLoading) window.hideLoading();
-            var lp = document.getElementById('loadingPopup');
-            if (lp) lp.style.display = 'none';
+            var st = document.getElementById('loadingStatus');
+            if (st) st.textContent = 'Still loading products...';
         }, 12000);
 
     </script>
@@ -1100,9 +1138,15 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
                         View All Products
                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
                    </button>
-                     </div>
+                                          </div>
                  </div>
              </div>
+
+            <div class="dms-loadmore">
+                <span class="cart-wrap"><i data-lucide="shopping-cart"></i></span>
+                <span>Loading products</span>
+                <span class="bar"><span></span></span>
+            </div>
             
             
 
@@ -1311,7 +1355,13 @@ button.bg-yellow-400:hover svg,button[style*="background:#facc15"]:hover svg{str
 
 
       </div>
-                <div id="allProductsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+                                <div id="allProductsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+
+                <div class="dms-loadmore">
+                    <span class="cart-wrap"><i data-lucide="shopping-cart"></i></span>
+                    <span>Loading products</span>
+                    <span class="bar"><span></span></span>
+                </div>
 
                 
 
@@ -2516,16 +2566,12 @@ window.HARDCODED_CATEGORIES = [];
 
 
         async function loadAllData() {
-    console.log('🚀 [LOAD] Starting app load...');
-    // Render whatever we have instantly and close the loader — never block the user
+        console.log('🚀 [LOAD] Starting app load...');
     window.appState.categories = [...window.HARDCODED_CATEGORIES];
     window.appState.products = [...window.HARDCODED_PRODUCTS];
     console.log('📦 [LOAD] Hardcoded data ready — products:', window.appState.products.length, '| categories:', window.appState.categories.length);
-    renderHomePage();
-    updateCartDisplay();
-    console.log('✅ [LOAD] App is usable. Fetching Firestore data in background...');
 
-    // Fetch real categories + first products in parallel (non-blocking)
+    // Fetch real categories + first products — the store stays behind the loader until they arrive
     try {
         setLoadingProgress(25, 'Fetching store...');
         console.log('🔎 [LOAD] Fetching categories from Firestore...');
@@ -2591,6 +2637,12 @@ window.HARDCODED_CATEGORIES = [];
         window._isLoadingMore = false;
 
 
+                // Never open the store without products on screen — keep the loader up and try again
+        if (!window.appState.products.length) {
+            setLoadingProgress(35, 'Waiting for products...');
+            setTimeout(loadAllData, 1500);
+            return;
+        }
         renderHomePage();
         updateCartDisplay();
         window._dmsAppReady = true;
@@ -2605,9 +2657,10 @@ window.HARDCODED_CATEGORIES = [];
             window.history.replaceState({}, '', window.location.pathname);
         }
 
-    } catch (error) {
-        console.error('❌ [LOAD] Background load failed:', error);
-        hideLoading();
+        } catch (error) {
+        console.error('❌ [LOAD] Load failed — loader stays up, retrying:', error);
+        setLoadingProgress(35, 'Connection issue — retrying...');
+        setTimeout(loadAllData, 2000);
     }
 }
 
@@ -2674,9 +2727,15 @@ startLoadTicker();
         // =============================================
 // INFINITE SCROLL — Load 4 more products on scroll
 // =============================================
+window.dmsLoadingMore = function (on) {
+    document.querySelectorAll('.dms-loadmore').forEach(el => el.classList.toggle('on', !!on));
+};
+
 async function loadMoreProducts() {
     if (window._isLoadingMore || window._allProductsLoaded) return;
     window._isLoadingMore = true;
+    clearTimeout(window._dmsLoadMoreTimer);
+    window._dmsLoadMoreTimer = setTimeout(function () { window.dmsLoadingMore(true); }, 180);
 
     try {
           // Next 4 straight from Firestore, continuing after the last product we already showed
@@ -2730,6 +2789,8 @@ async function loadMoreProducts() {
         } catch(e) {
         console.error('Error loading more products:', e);
     }
+        clearTimeout(window._dmsLoadMoreTimer);
+    window.dmsLoadingMore(false);
     window._isLoadingMore = false;
     // If 4 more still didn't fill the screen, keep pulling — never stops at a handful of products
     setTimeout(() => {
@@ -3059,8 +3120,9 @@ window.addEventListener('scroll', () => {
                         <div class="dms-slider relative bg-white rounded-2xl mb-3 overflow-hidden" data-images='${JSON.stringify(images.length ? images : [mainImage])}'>
                             <div class="dms-slider-track flex transition-transform duration-300 ease-out" style="touch-action:pan-y;">
                                 ${(images.length ? images : [mainImage]).map((img, i) => `
-                                    <div class="dms-slider-slide flex-shrink-0 w-full aspect-[4/5] cursor-pointer" onclick="openLightbox('${img}')">
-                                        <img src="${img}" alt="${product.name} ${i+1}" class="w-full h-full object-cover" loading="lazy" draggable="false" />
+                                                                        <div class="dms-slider-slide flex-shrink-0 w-full aspect-[4/5] cursor-pointer" onclick="openLightbox('${img}')">
+                                        <img src="${img}" alt="" aria-hidden="true" class="dms-slide-blur" draggable="false" />
+                                        <img src="${img}" alt="${product.name} ${i+1}" class="dms-slide-main" loading="lazy" draggable="false" />
                                     </div>
                                 `).join('')}
                             </div>
@@ -9098,15 +9160,15 @@ window.mktCopyPreview = function () {
     navigator.clipboard.writeText(mktFormatHtml(window._mktHtml)).then(() => showAlert('Full email HTML copied.'));
 };
 
-         // Initialize app
+           // Initialize app — the loader only lifts once the first products are rendered
         try {
             loadAllData().then(() => {
                 updateOrdersBadge();
                 updateSellersBadge();
-            }).catch(function(e){ console.error(e); hideLoading(); });
+            }).catch(function(e){ console.error(e); setLoadingProgress(35, 'Retrying...'); setTimeout(loadAllData, 2000); });
         } catch (e) {
             console.error('Startup failed:', e);
-            hideLoading();
+            setLoadingProgress(35, 'Retrying...'); setTimeout(loadAllData, 2000);
         }
 
 
